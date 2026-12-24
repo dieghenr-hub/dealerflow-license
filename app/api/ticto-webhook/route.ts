@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 
 function generateLicenseKey(): string {
-  return DF-;
+  return "DF-" + crypto.randomBytes(8).toString("hex").toUpperCase();
 }
 
 export async function POST(req: NextRequest) {
@@ -26,7 +26,6 @@ export async function POST(req: NextRequest) {
   try { payload = (await req.json()) as Record<string, unknown>; }
   catch { return NextResponse.json({ error: "JSON invalido" }, { status: 400 }); }
 
-  // ATENCAO: Confira os nomes reais dos campos do payload da Ticto antes de producao.
   const statusRaw = String(payload.status ?? payload.event ?? payload.transaction_status ?? "").toLowerCase();
   const customerObj = typeof payload.customer === "object" && payload.customer !== null ? (payload.customer as Record<string, unknown>) : {};
   const email = String(payload.email ?? customerObj.email ?? payload.buyer_email ?? "").trim().toLowerCase();

@@ -12,7 +12,7 @@ function formatDateYYYYMMDD(date: Date): string {
   const y = date.getUTCFullYear();
   const m = String(date.getUTCMonth() + 1).padStart(2, "0");
   const d = String(date.getUTCDate()).padStart(2, "0");
-  return ${y}--;
+  return [y, m, d].join("-");
 }
 
 export async function GET(req: NextRequest) {
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
       .eq("id", license.id);
 
     if (updateError) return plainText("ERRO|CHAVE_INVALIDA", 500);
-    return plainText(OK|, 200);
+    return plainText("OK|" + formatDateYYYYMMDD(expiresAt), 200);
   }
 
   if (Number(license.mt5_login) !== login) return plainText("ERRO|CONTA_DIFERENTE", 200);
@@ -65,5 +65,5 @@ export async function GET(req: NextRequest) {
   const expiresDate = new Date(license.expires_at);
   if (now.getTime() > expiresDate.getTime()) return plainText("ERRO|EXPIRADA", 200);
 
-  return plainText(OK|, 200);
+  return plainText("OK|" + formatDateYYYYMMDD(expiresDate), 200);
 }

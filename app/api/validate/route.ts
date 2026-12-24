@@ -43,7 +43,10 @@ export async function GET(req: NextRequest) {
 
   const now = new Date();
   if (license.mt5_login === null || license.activated_at === null) {
-    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const expiresAt = license.expires_at
+      ? new Date(license.expires_at)
+      : new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
     const { error: updateError } = await supabase
       .from("licenses")
       .update({
@@ -56,6 +59,7 @@ export async function GET(req: NextRequest) {
       .eq("id", license.id);
 
     if (updateError) return plainText("ERRO|CHAVE_INVALIDA", 500);
+    if (now.getTime() > expiresAt.getTime()) return plainText("ERRO|EXPIRADA", 200);
     return plainText("OK|" + formatDateYYYYMMDD(expiresAt), 200);
   }
 

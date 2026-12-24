@@ -47,18 +47,41 @@ export async function POST(req: NextRequest) {
   }
 
   if (isApproved) {
+    const nowMs = Date.now();
+    const oneYearMs = 365 * 24 * 60 * 60 * 1000;
+    const trialMs = 7 * 24 * 60 * 60 * 1000;
+
     if (email) {
-      const { data: existing } = await supabase.from("licenses").select("id, key, products").eq("email", email).maybeSingle();
+      const { data: existing } = await supabase
+        .from("licenses")
+        .select("id, key, products, expires_at")
+        .eq("email", email)
+        .maybeSingle();
+
       if (existing) {
         const currentProducts: string[] = Array.isArray(existing.products) ? existing.products : ["core"];
         const updatedProducts = Array.from(new Set([...currentProducts, purchasedModule]));
-        await supabase.from("licenses").update({ products: updatedProducts, status: "active" }).eq("id", existing.id);
-        return NextResponse.json({ ok: true, action: "updated", key: existing.key, products: updatedProducts });
+        const currentExpMs = existing.expires_at ? new Date(existing.expires_at).getTime() : 0;
+        const baseMs = Number.isFinite(currentExpMs) && currentExpMs > nowMs ? currentExpMs : nowMs;
+        const newExpiresAt = new Date(baseMs + oneYearMs).toISOString();
+
+        await supabase
+          .from("licenses")
+          .update({ products: updatedProducts, expires_at: newExpiresAt, status: "active" })
+          .eq("id", existing.id);
+
+        return NextResponse.json({
+          ok: true,
+          action: "renewed_1y",
+          key: existing.key,
+          products: updatedProducts,
+          expires_at: newExpiresAt,
+        });
       }
     }
 
     const newKey = generateLicenseKey();
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(nowMs + trialMs).toISOString();
     const { error } = await supabase.from("licenses").insert({
       key: newKey,
       email: email || null,
@@ -67,7 +90,7 @@ export async function POST(req: NextRequest) {
       status: "active",
     });
     if (error) return NextResponse.json({ error: "Falha ao gravar licenca" }, { status: 500 });
-    return NextResponse.json({ ok: true, action: "created", key: newKey, products: [purchasedModule] });
+    return NextResponse.json({ ok: true, action: "created", key: newKey, products: [purchasedModule], expires_at: expiresAt });
   }
 
   return NextResponse.json({ ok: true, action: "ignored", status: statusRaw });

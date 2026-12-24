@@ -66,7 +66,13 @@ export async function POST(req: NextRequest) {
       expires_at: expiresAt,
       status: "active",
     });
-    if (error) return NextResponse.json({ error: "Falha ao gravar licenca" }, { status: 500 });
+    if (error) {
+      console.error("TIC_WEBHOOK_INSERT_ERROR", error);
+      return NextResponse.json(
+        { error: "Falha ao gravar licenca", code: error.code, details: error.message },
+        { status: 500 }
+      );
+    }
     return NextResponse.json({ ok: true, action: "created", key: newKey, products: [purchasedModule] });
   }
 
